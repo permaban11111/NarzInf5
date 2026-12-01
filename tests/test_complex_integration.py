@@ -1,9 +1,5 @@
-
-
 from src.manager import Manager
-from src.models import Parameters
-from src.models import Bill
-from src.models import ApartmentSettlement
+from src.models import ApartmentSettlement, Bill, Parameters, Tenant, TenantSettlement
 
 
 def test_apartment_costs_with_optional_parameters():
@@ -116,3 +112,73 @@ def test_create_apartment_settlement():
 
     settlement_missing = manager.create_apartment_settlement('nieistniejace-mieszkanie', 2026, 8)
     assert settlement_missing is None
+
+def test_create_tenant_settlements():
+    manager = Manager(Parameters())
+    manager.bills.append(Bill(
+        apartment='apart-polanka',
+        date_due='2026-08-10',
+        settlement_year=2026,
+        settlement_month=8,
+        amount_pln=600.0,
+        type='electricity'
+    ))
+    apartment_settlement = manager.create_apartment_settlement('apart-polanka', 2026, 8)
+
+    manager.tenants = {
+        'jan': Tenant(
+            name='Jan Kowalski',
+            apartment='apart-polanka',
+            room='room-1',
+            rent_pln=1500.0,
+            deposit_pln=1500.0,
+            date_agreement_from='2026-01-01',
+            date_agreement_to='2026-12-31'
+        ),
+        'anna': Tenant(
+            name='Anna Nowak',
+            apartment='apart-polanka',
+            room='room-2',
+            rent_pln=1400.0,
+            deposit_pln=1400.0,
+            date_agreement_from='2026-01-01',
+            date_agreement_to='2026-12-31'
+        )
+    }
+    settlements_two = manager.create_tenant_settlements(apartment_settlement)
+    assert len(settlements_two) == 2
+    assert all(isinstance(s, TenantSettlement) for s in settlements_two)
+    assert settlements_two[0].tenant == 'Jan Kowalski'
+    assert settlements_two[0].apartment_settlement == 'apart-polanka'
+    assert settlements_two[0].year == 2026
+    assert settlements_two[0].month == 8
+    assert settlements_two[0].rent_pln == 0.0
+    assert settlements_two[0].bills_pln == 300.0
+    assert settlements_two[0].total_due_pln == 300.0
+    assert settlements_two[0].balance_pln == -300.0
+    assert settlements_two[1].tenant == 'Anna Nowak'
+    assert settlements_two[1].bills_pln == 300.0
+    assert settlements_two[1].total_due_pln == 300.0
+
+    manager.tenants = {
+        'jan': Tenant(
+            name='Jan Kowalski',
+            apartment='apart-polanka',
+            room='room-1',
+            rent_pln=1500.0,
+            deposit_pln=1500.0,
+            date_agreement_from='2026-01-01',
+            date_agreement_to='2026-12-31'
+        )
+    }
+    settlements_one = manager.create_tenant_settlements(apartment_settlement)
+    assert len(settlements_one) == 1
+    assert settlements_one[0].tenant == 'Jan Kowalski'
+    assert settlements_one[0].bills_pln == 600.0
+    assert settlements_one[0].total_due_pln == 600.0
+    assert settlements_one[0].balance_pln == -600.0
+
+    manager.tenants = {}
+    settlements_empty = manager.create_tenant_settlements(apartment_settlement)
+    assert settlements_empty == []
+    assert len(settlements_empty) == 0

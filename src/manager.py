@@ -1,5 +1,5 @@
-from typing import Optional 
-from src.models import Apartment, ApartmentSettlement, Bill, Parameters, Tenant, Transfer
+from typing import List, Optional 
+from src.models import Apartment, ApartmentSettlement, Bill, Parameters, Tenant, TenantSettlement, Transfer
 
 
 class Manager:
@@ -70,3 +70,32 @@ class Manager:
             total_bills_pln=total_bills,
             total_due_pln=total_due
         )
+    def create_tenant_settlements(
+        self,
+        apartment_settlement: ApartmentSettlement
+    ) -> List[TenantSettlement]:
+        apartment_tenants = [
+            tenant for tenant in self.tenants.values()
+            if tenant.apartment == apartment_settlement.apartment
+        ]
+        if not apartment_tenants:
+            return []
+
+        bills_share = apartment_settlement.total_bills_pln / len(apartment_tenants)
+        rent_share = 0.0
+        total_due = rent_share + bills_share
+        balance = -total_due
+
+        return [
+            TenantSettlement(
+                tenant=tenant.name,
+                apartment_settlement=apartment_settlement.apartment,
+                month=apartment_settlement.month,
+                year=apartment_settlement.year,
+                rent_pln=rent_share,
+                bills_pln=bills_share,
+                total_due_pln=total_due,
+                balance_pln=balance
+            )
+            for tenant in apartment_tenants
+        ]
