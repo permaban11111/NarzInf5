@@ -51,3 +51,26 @@ def test_apartment_costs_with_optional_parameters():
 
     costs = manager.get_apartment_costs('apart-polanka')
     assert costs == 3532.0
+
+def test_get_apartment_costs():
+    manager = Manager(Parameters())
+    manager.bills.append(Bill(
+        apartment='apart-polanka',
+        date_due='2026-05-10',
+        settlement_year=2026,
+        settlement_month=5,
+        amount_pln=300.0,
+        type='rent'
+    ))
+    manager.bills.append(Bill(
+        apartment='apart-polanka',
+        date_due='2026-05-20',
+        settlement_year=2026,
+        settlement_month=5,
+        amount_pln=150.0,
+        type='electricity'
+    ))
+
+    assert manager.get_apartment_costs('nieistniejace-mieszkanie', 2026, 5) is None
+    assert manager.get_apartment_costs('apart-polanka', 2026, 6) == 0.0
+    assert manager.get_apartment_costs('apart-polanka', 2026, 5) == 450.0

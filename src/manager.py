@@ -1,3 +1,4 @@
+from typing import Optional 
 from src.models import Apartment, Bill, Parameters, Tenant, Transfer
 
 
@@ -23,3 +24,24 @@ class Manager:
             if tenant.apartment not in self.apartments:
                 return False
         return True
+    
+    def get_apartment_costs(
+        self,
+        apartment_key: str,
+        year: Optional[int] = None,
+        month: Optional[int] = None
+    ) -> Optional[float]:
+        if apartment_key not in self.apartments:
+            return None
+
+        total = 0.0
+        for bill in self.bills:
+            if bill.apartment != apartment_key:
+                continue
+            if year is not None and bill.settlement_year != year:
+                continue
+            if month is not None and bill.settlement_month != month:
+                continue
+            total += bill.amount_pln
+
+        return total
