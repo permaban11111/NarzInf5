@@ -33,6 +33,9 @@ class Manager:
     ) -> Optional[float]:
         if apartment_key not in self.apartments:
             return None
+        
+        if month is not None and not (1 <= month <= 12):
+            raise ValueError("Month must be between 1 and 12")
 
         total = 0.0
         for bill in self.bills:
